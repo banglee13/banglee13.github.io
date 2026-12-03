@@ -3,7 +3,7 @@ title: "arc084b"
 published: 2026-12-02
 publishedAt: 2026-12-02T19:05:51+08:00
 category: "题解"
-tags: "图论建模"
+tags: ["图论建模"]
 draft: false
 ---
 
