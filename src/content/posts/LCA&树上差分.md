@@ -6,28 +6,34 @@ category: "总结"
 draft: false
 ---
 
-# LCA&树上差分
 ## LCA（最近公共祖先）
+
 ### 基本概念
+
 LCA 是指在一棵树中，两个节点 $u$ 和 $v$ 最近的公共祖先节点。例如：
-```
+
+```text
         A
        / \
       B   C
      / \   \
     D   E   F
 ```
+
 - LCA(D,E) = B
 - LCA(D,F) = A
 
 ### 常见解法
+
 #### 朴素算法
+
 将 $u,v$ 中较深的节点向上走到和深度较浅的节点同一深度，然后两个节点一起向上走，直到走到同一个节点，这个节点就是 $u,v$ 的最近公共祖先。
 
 时间复杂度：预处理 $O(n)$，查询 $O(n)$。
 
+::::info[朴素法]
 ```cpp
-int lca(int u, int v) {
+int lca(int u,int v) {
     while (dep[u]>dep[v])
         u=fa[u];
     while (dep[v]>dep[u])
@@ -38,44 +44,45 @@ int lca(int u, int v) {
     return u;
 }
 ```
+::::
+
 #### 倍增法
-倍增算法是最经典的 LCA 求法，他是朴素算法的改进算法。
+
+倍增算法是最经典的 LCA 求法，是朴素算法的改进算法。
 
 $fa_{x,i}$ 表示点 $x$ 的第 $2^i$ 个祖先。
 
 $fa_{x,i}$ 数组可以通过 dfs 预处理出来。
 
-我们要将 $u,v$ 两点跳转到同一深度。可以计算出 $u,v$ 两点的深度之差，设其为 $y$。通过将 $y$ 进行二进制拆分，将 $y$ 次跳转优化为 “$y$ 的二进制表示所含 $1$ 的个数” 次跳转。 
+我们要将 $u,v$ 两点跳转到同一深度。可以计算出 $u,v$ 两点的深度之差，设其为 $y$。通过将 $y$ 进行二进制拆分，将 $y$ 次跳转优化为 $y$ 的二进制表示所含 $1$ 的个数次跳转。
 
-然后，从最大的 $i$ 开始循环尝试，一直尝试到 $0$，如果 $fa_{u,i} \not= fa_{v,i}$，则 $u \gets fa_{u,i}, v \gets fa_{v,i}$，那么最后的 LCA 为 
-$fa_{u,0}$。
+然后，从最大的 $i$ 开始循环尝试，一直尝试到 $0$，如果 $fa_{u,i} \not= fa_{v,i}$，则 $u \gets fa_{u,i}, v \gets fa_{v,i}$，那么最后的 LCA 为 $fa_{u,0}$。
 
 时间复杂度：预处理 $O(n \log n)$，查询 $O(\log n)$。
+
+::::info[倍增法]
 ```cpp
-const int maxn=5e5+5;
-int n,m,s,fa[maxn][25],dep[maxn];
-bool vis[maxn];
-vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f,dep[u]=dep[f]+1;
-	for (auto v:e[u])
-		if (v!=f) dfs(v,u);
+    dep[u]=dep[f]+1;
+    fa[u][0]=f;
+    for (int i=1;i<=20;i++)
+        fa[u][i]=fa[fa[u][i-1]][i-1];
+    for (int v:g[u]) {
+        if (v==f) continue;
+        dfs(v,u);
+    }
 }
 int lca(int u,int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int i=20;i>=0;i--)
-		if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
-	if (u==v) return u;
-	for (int i=20;i>=0;i--)
-		if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
-	return fa[u][0];
-}
-void init() {
-	for (int j=1;(1<<j)<=n;j++)
-		for (int i=1;i<=n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int i=20;i>=0;i--)
+        if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
+    if (u==v) return u;
+    for (int i=20;i>=0;i--)
+        if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
+    return fa[u][0];
 }
 ```
+::::
 
 ## 树上差分
 ### 定义
@@ -97,6 +104,7 @@ void init() {
 对于路径 $u \to v$，设 $lca = \text{LCA}(u, v)$。
 
 差分操作：
+
 ```cpp
 diff[u]+=d;
 diff[v]+=d;
@@ -105,6 +113,7 @@ if (fa[lca]) diff[fa[lca]]-=d;
 ```
 
 解释：
+
 $u$ 和 $v$ 处加 $d$ 表示从根到 $u$ 和 $v$ 的路径上所有节点都会加上 $d$。
 
 因为 $lca$ 是公共祖先，上方不应被加两次，所以要减去一次 $d$。
@@ -114,8 +123,9 @@ $u$ 和 $v$ 处加 $d$ 表示从根到 $u$ 和 $v$ 的路径上所有节点都�
 还原方式：
 
 从叶子节点向上 dfs，每个节点 $u$ 的最终权值为：
+
 $$
-val_u = \sum_{v \in \text{子树}(u)} diff_v
+val_u = \sum_{v \in subtree(u)} diff_v
 $$
 
 即 dfs 回溯时，将子树的 $diff$ 值累加到当前节点。
@@ -150,7 +160,9 @@ dfs 时，每个节点 $u$ 的 $diff_u$ 值就是其父边的最终权值增量�
 即：边 $(fa_u,u)$ 的权值增量为 $diff_u$。
 
 ## 习题
-### T1 树的公共祖先(倍增LCA)
+
+### T1 树的公共祖先(倍增 LCA)
+
 模板题。
 
 ```cpp line-numbers
@@ -162,34 +174,34 @@ int n,m,s,fa[maxn][25],dep[maxn];
 bool vis[maxn];
 vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f,dep[u]=dep[f]+1;
-	for (auto v:e[u])
-		if (v!=f) dfs(v,u);
+    fa[u][0]=f,dep[u]=dep[f]+1;
+    for (auto v:e[u])
+        if (v!=f) dfs(v,u);
 }
 int lca(int u,int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int i=20;i>=0;i--)
-		if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
-	if (u==v) return u;
-	for (int i=20;i>=0;i--)
-		if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
-	return fa[u][0];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int i=20;i>=0;i--)
+        if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
+    if (u==v) return u;
+    for (int i=20;i>=0;i--)
+        if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
+    return fa[u][0];
 }
 void init() {
-	for (int j=1;(1<<j)<=n;j++)
-		for (int i=1;i<=n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    for (int j=1;(1<<j)<=n;j++)
+        for (int i=1;i<=n;i++)
+            fa[i][j]=fa[fa[i][j-1]][j-1];
 }
 signed main() {
-	ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
-	cin>>n>>m>>s;
-	for (int i=1,x,y;i<n;i++)
-		cin>>x>>y,e[x].push_back(y),e[y].push_back(x);
-	dfs(s,0);
-	init();
-	for (int i=1,u,v;i<=m;i++)
-		cin>>u>>v,cout<<lca(u,v)<<'\n';
-	return 0;
+    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
+    cin>>n>>m>>s;
+    for (int i=1,x,y;i<n;i++)
+        cin>>x>>y,e[x].push_back(y),e[y].push_back(x);
+    dfs(s,0);
+    init();
+    for (int i=1,u,v;i<=m;i++)
+        cin>>u>>v,cout<<lca(u,v)<<'\n';
+    return 0;
 }
 ```
 ### T2 大量的工作沟通
@@ -217,43 +229,43 @@ const int maxn=1e5+5;
 int n,q,a[maxn],fa[maxn][20],dep[maxn],maxl[maxn];
 vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f,dep[u]=dep[f]+1,maxl[u]=max(u,maxl[f]);
-	for (auto v:e[u])
-		if (v!=f) dfs(v,u);
+    fa[u][0]=f,dep[u]=dep[f]+1,maxl[u]=max(u,maxl[f]);
+    for (auto v:e[u])
+        if (v!=f) dfs(v,u);
 }
 void init() {
-	for (int j=1;j<20;j++)
-		for (int i=0;i<n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    for (int j=1;j<20;j++)
+        for (int i=0;i<n;i++)
+            fa[i][j]=fa[fa[i][j-1]][j-1];
 }
 int lca(int u,int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int j=19;j>=0;j--)
-		if (dep[fa[u][j]]>=dep[v]) u=fa[u][j];
-	if (u==v) return u;
-	for (int j=19;j>=0;j--)
-		if (fa[u][j]!=fa[v][j]) u=fa[u][j],v=fa[v][j];
-	return fa[u][0];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int j=19;j>=0;j--)
+        if (dep[fa[u][j]]>=dep[v]) u=fa[u][j];
+    if (u==v) return u;
+    for (int j=19;j>=0;j--)
+        if (fa[u][j]!=fa[v][j]) u=fa[u][j],v=fa[v][j];
+    return fa[u][0];
 }
 signed main() {
-	ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
-	cin>>n;
-	for (int i=1,x;i<n;i++)
-		cin>>x,e[i].push_back(x),e[x].push_back(i);
-	dfs(0,0);
-	init();
-	cin>>q;
-	while (q--) {
-		int m;
-		cin>>m;
-		for (int i=1;i<=m;i++)
-			cin>>a[i];
-		int ans=a[1];
-		for (int i=2;i<=m;i++)
-			ans=lca(ans,a[i]);
-		cout<<maxl[ans]<<'\n';
-	}
-	return 0;
+    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
+    cin>>n;
+    for (int i=1,x;i<n;i++)
+        cin>>x,e[i].push_back(x),e[x].push_back(i);
+    dfs(0,0);
+    init();
+    cin>>q;
+    while (q--) {
+        int m;
+        cin>>m;
+        for (int i=1;i<=m;i++)
+            cin>>a[i];
+        int ans=a[1];
+        for (int i=2;i<=m;i++)
+            ans=lca(ans,a[i]);
+        cout<<maxl[ans]<<'\n';
+    }
+    return 0;
 }
 ```
 
@@ -276,47 +288,47 @@ const int maxn=5e5+5;
 int n,k,fa[maxn][25],dep[maxn],cnt[maxn],ans;
 vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f;
-	dep[u]=dep[f]+1;
-	for (auto v:e[u])
-		if (v!=f) dfs(v,u);
+    fa[u][0]=f;
+    dep[u]=dep[f]+1;
+    for (auto v:e[u])
+        if (v!=f) dfs(v,u);
 }
 void init() {
-	for (int j=1;(1<<j)<=n;j++)
-		for (int i=1;i<=n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    for (int j=1;(1<<j)<=n;j++)
+        for (int i=1;i<=n;i++)
+            fa[i][j]=fa[fa[i][j-1]][j-1];
 }
 int lca(int u,int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int i=20;i>=0;i--)
-		if(dep[fa[u][i]]>=dep[v]) u=fa[u][i];
-	if (u==v) return u;
-	for (int i=20;i>=0;i--)
-		if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
-	return fa[u][0];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int i=20;i>=0;i--)
+        if(dep[fa[u][i]]>=dep[v]) u=fa[u][i];
+    if (u==v) return u;
+    for (int i=20;i>=0;i--)
+        if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
+    return fa[u][0];
 }
 void cha(int u,int v) {
-	int t=lca(u,v);
-	cnt[u]++,cnt[v]++,cnt[t]--;
-	if (fa[t][0]!=0) cnt[fa[t][0]]--;
+    int t=lca(u,v);
+    cnt[u]++,cnt[v]++,cnt[t]--;
+    if (fa[t][0]!=0) cnt[fa[t][0]]--;
 }
 void dfss(int u,int f) {
-	for (auto v:e[u])
-		if (v!=f) dfss(v,u),cnt[u]+=cnt[v];
-	ans=max(ans,cnt[u]);
+    for (auto v:e[u])
+        if (v!=f) dfss(v,u),cnt[u]+=cnt[v];
+    ans=max(ans,cnt[u]);
 }
 signed main() {
-	ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
-	cin>>n>>k;
-	for (int i=1,x,y;i<n;i++)
-		cin>>x>>y,e[x].push_back(y),e[y].push_back(x);
-	dfs(1,0);
-	init();
-	for (int i=1,s,t;i<=k;i++)
-		cin>>s>>t,cha(s,t);
-	dfss(1,0);
-	cout<<ans;
-	return 0;
+    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
+    cin>>n>>k;
+    for (int i=1,x,y;i<n;i++)
+        cin>>x>>y,e[x].push_back(y),e[y].push_back(x);
+    dfs(1,0);
+    init();
+    for (int i=1,s,t;i<=k;i++)
+        cin>>s>>t,cha(s,t);
+    dfss(1,0);
+    cout<<ans;
+    return 0;
 }
 ```
 
@@ -344,51 +356,51 @@ const int maxn=3e5+10;
 int n,a[maxn],fa[maxn][20],dep[maxn],cnt[maxn];
 vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f,dep[u]=dep[f]+1;
-	for (auto v:e[u]) 
-		if (v!=f) dfs(v,u);
+    fa[u][0]=f,dep[u]=dep[f]+1;
+    for (auto v:e[u]) 
+        if (v!=f) dfs(v,u);
 }
 void init() {
-	for (int j=1;j<20;j++)
-		for (int i=1;i<=n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    for (int j=1;j<20;j++)
+        for (int i=1;i<=n;i++)
+            fa[i][j]=fa[fa[i][j-1]][j-1];
 }
 int lca(int u,int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int i=19;i>=0;i--)
-		if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
-	if (u==v) return u;
-	for (int i=19;i>=0;i--)
-		if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
-	return fa[u][0];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int i=19;i>=0;i--)
+        if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
+    if (u==v) return u;
+    for (int i=19;i>=0;i--)
+        if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
+    return fa[u][0];
 }
 void cha(int u,int v) {
-	int t=lca(u,v);
-	cnt[u]++,cnt[v]++;
-	cnt[t]--;
-	if (fa[t][0]) cnt[fa[t][0]]--;
+    int t=lca(u,v);
+    cnt[u]++,cnt[v]++;
+    cnt[t]--;
+    if (fa[t][0]) cnt[fa[t][0]]--;
 }
 void dfss(int u,int f) {
-	for (auto v:e[u]) 
-		if (v!=f) dfss(v,u),cnt[u]+=cnt[v];
+    for (auto v:e[u]) 
+        if (v!=f) dfss(v,u),cnt[u]+=cnt[v];
 }
 signed main() {
-	ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
-	cin>>n;
-	for (int i=1;i<=n;i++)
-		cin>>a[i];
-	for (int i=1,u,v;i<n;i++)
-		cin>>u>>v,e[u].push_back(v),e[v].push_back(u);
-	dfs(1,0);
-	init();
-	for (int i=1;i<n;i++) 
-		cha(a[i],a[i+1]);
-	dfss(1,0);
-	for (int i=2;i<=n;i++)
-		cnt[a[i]]--;
-	for (int i=1;i<=n;i++) 
-		cout<<cnt[i]<<'\n';
-	return 0;
+    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
+    cin>>n;
+    for (int i=1;i<=n;i++)
+        cin>>a[i];
+    for (int i=1,u,v;i<n;i++)
+        cin>>u>>v,e[u].push_back(v),e[v].push_back(u);
+    dfs(1,0);
+    init();
+    for (int i=1;i<n;i++) 
+        cha(a[i],a[i+1]);
+    dfss(1,0);
+    for (int i=2;i<=n;i++)
+        cnt[a[i]]--;
+    for (int i=1;i<=n;i++) 
+        cout<<cnt[i]<<'\n';
+    return 0;
 }
 ```
 ### T5 割裂
@@ -419,57 +431,57 @@ int n,q,u,v,a[maxn],fa[maxn][25],dep[maxn];
 bool vis[maxn];
 vector<int> e[maxn];
 void dfs(int u,int f) {
-	fa[u][0]=f,dep[u]=dep[f]+1;
-	for (auto v:e[u])
-		if (v!=f) dfs(v,u);
+    fa[u][0]=f,dep[u]=dep[f]+1;
+    for (auto v:e[u])
+        if (v!=f) dfs(v,u);
 }
 void init() {
-	for (int j=1;(1<<j)<=n;j++)
-		for (int i=1;i<=n;i++)
-			fa[i][j]=fa[fa[i][j-1]][j-1];
+    for (int j=1;(1<<j)<=n;j++)
+        for (int i=1;i<=n;i++)
+            fa[i][j]=fa[fa[i][j-1]][j-1];
 }
 int lca(int u, int v) {
-	if (dep[u]<dep[v]) swap(u,v);
-	for (int i=20;i>=0;i--)
-		if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
-	if (u==v) return u;
-	for (int i=20;i>=0;i--)
-		if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
-	return fa[u][0];
+    if (dep[u]<dep[v]) swap(u,v);
+    for (int i=20;i>=0;i--)
+        if (dep[fa[u][i]]>=dep[v]) u=fa[u][i];
+    if (u==v) return u;
+    for (int i=20;i>=0;i--)
+        if (fa[u][i]!=fa[v][i]) u=fa[u][i],v=fa[v][i];
+    return fa[u][0];
 }
 void dfss(int u,int f) {
-	for (auto v:e[u])
-		if (v!=f) dfss(v,u),a[u]+=a[v];
+    for (auto v:e[u])
+        if (v!=f) dfss(v,u),a[u]+=a[v];
 }
 signed main() {
-	ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
-	cin>>n>>q;
-	for (int i=1;i<n;i++)
-		cin>>u>>v,e[u].push_back(v),e[v].push_back(u);
-	dfs(1,0);
-	init();
-	while (q--) {
-		cin>>u>>v;
-		int l=lca(u,v);
-		a[u]++,a[v]++;
-		a[l]--;
-		if (fa[l][0]!=0) a[fa[l][0]]--;
-	}
-	dfss(1,0);
-	cin>>u>>v;
-	int l=lca(u,v),ans=0;
-	int cur=u;
-	while (cur!=l) {
-		if (a[cur]==0) ans++;
-		cur=fa[cur][0];
-	}
-	cur=v;
-	while (cur!=l) {
-		if (a[cur]==0) ans++;
-		cur=fa[cur][0];
-	}
-	if (a[l]==0) ans++;
-	cout<<ans;
-	return 0;
+    ios::sync_with_stdio(false),cin.tie(0),cout.tie(0);
+    cin>>n>>q;
+    for (int i=1;i<n;i++)
+        cin>>u>>v,e[u].push_back(v),e[v].push_back(u);
+    dfs(1,0);
+    init();
+    while (q--) {
+        cin>>u>>v;
+        int l=lca(u,v);
+        a[u]++,a[v]++;
+        a[l]--;
+        if (fa[l][0]!=0) a[fa[l][0]]--;
+    }
+    dfss(1,0);
+    cin>>u>>v;
+    int l=lca(u,v),ans=0;
+    int cur=u;
+    while (cur!=l) {
+        if (a[cur]==0) ans++;
+        cur=fa[cur][0];
+    }
+    cur=v;
+    while (cur!=l) {
+        if (a[cur]==0) ans++;
+        cur=fa[cur][0];
+    }
+    if (a[l]==0) ans++;
+    cout<<ans;
+    return 0;
 }
 ```
